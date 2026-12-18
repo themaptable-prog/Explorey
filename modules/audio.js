@@ -3,20 +3,19 @@ Explorey.audio = (() => {
   const { $,settings,icon,notify } = Explorey;
   const button = $('sound');
   const themes = {
-    moon:   {root:261.63, shimmer:.26, sustain:1},
-    heart:  {root:293.66, shimmer:.22, sustain:1.08},
-    tide:   {root:220,    shimmer:.15, sustain:1.2},
-    garden: {root:329.63, shimmer:.3,  sustain:.65},
-    book:   {root:196,    shimmer:.1,  sustain:.9}
+    moon:   {root:261.63, shimmer:.26, sustain:1, touch:[523, 508, .39]},
+    heart:  {root:293.66, shimmer:.22, sustain:1.08, touch:[440, 415, .42]},
+    tide:   {root:220,    shimmer:.15, sustain:1.2, touch:[466, 349, .46]},
+    garden: {root:329.63, shimmer:.3,  sustain:.65, touch:[392, 466, .29]},
+    book:   {root:196,    shimmer:.1,  sustain:.9, touch:[370, 370, .30]}
   };
   let timbre = themes.moon;
   let enabled = settings.get('sound',true);
   let context, output, noise, recording, utterance;
   const active = new Set();
   const lastPlayed = new Map();
-  let lastTouch = -Infinity;
   const cooldown = {
-    tick:45, gear:65, click:60, beam:230, rain:950, pour:740, tide:950,
+    softTouch:1200, tick:140, gear:65, click:60, beam:230, rain:950, pour:740, tide:950,
     wind:1100, chain:160, crack:260, heart:5500, bind:900, bloom:900
   };
 
@@ -49,7 +48,6 @@ Explorey.audio = (() => {
     for (const source of active) source.stop();
     active.clear();
     lastPlayed.clear();
-    lastTouch = -Infinity;
   }
   function theme(kind) {
     silence();
@@ -126,17 +124,6 @@ Explorey.audio = (() => {
   function play(name) {
     if (!enabled || document.hidden || !context || context.state==='closed') return;
     const now = performance.now();
-    if (name==='softTouch') {
-      // A burst of exploratory taps gets one note, then silence until the player pauses.
-      const quietGap = now-lastTouch;
-      lastTouch = now;
-      if (quietGap<1500 || active.size>=64) return;
-      const wave = context.createOscillator();
-      wave.type = 'sine';
-      wave.frequency.value = timbre.root*.75;
-      envelope(wave,context.currentTime,.3,.015,.045);
-      return;
-    }
     if (now - (lastPlayed.get(name) ?? -Infinity) < (cooldown[name] ?? 105)) return;
     if (name==='heart') silence();
     // Bound the number of simultaneous voices when a pointer crosses many detents.
@@ -144,7 +131,16 @@ Explorey.audio = (() => {
     lastPlayed.set(name,now);
     const root = timbre.root;
     switch (name) {
-      case 'tick': return tone(root*4,0,.16,.048);
+      case 'softTouch': {
+        const [hz, endHz, length] = timbre.touch;
+        const start = context.currentTime;
+        const wave = context.createOscillator();
+        wave.frequency.setValueAtTime(hz,start);
+        wave.frequency.exponentialRampToValueAtTime(endHz,start+length*.65);
+        envelope(wave,start,length,.06,.038);
+        return;
+      }
+      case 'tick': return tone(root*2,0,.15,.037);
       case 'click':
         air(2500,800,.09,.19,.003);
         return tone(root*4.5,0,.22,.075);

@@ -166,6 +166,7 @@ Explorey.reader = (() => {
     if (!active) return;
     active=false;
     drag=null;
+    passage.style.transform='';
     clearTimeout(resizeTimer);
     audio.play('page');
     if (!sheet.audio) audio.stop();
@@ -193,7 +194,12 @@ Explorey.reader = (() => {
     if (Math.hypot(x,y)>42) return brush(x,y,drag);
     if (!Explorey.calm) passage.style.transform='translate('+x*.14+'px,'+y*.14+'px)';
   };
-  panel.onpointerup=panel.onpointercancel=()=>{
+  panel.onpointerup=panel.onpointercancel=e=>{
+    if (!drag || drag.pointerId!==e.pointerId) return;
+    if (e.type==='pointerup') {
+      panel.onpointermove(e);
+      if (drag) audio.play('softTouch');
+    }
     drag=null;
     passage.style.transform='';
   };

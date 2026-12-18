@@ -433,9 +433,8 @@
         Math.abs(p.x) < 195 && p.y < -9,
         Math.abs(p.x) < 223 && p.y > -247 && p.y < 43
       ][stage];
-      drag = {id:e.pointerId, active, last:p};
+      drag = {id:e.pointerId, active, last:p, initialProgress:progress};
       sparkle = {...p, start:performance.now()};
-      audio.play('glass');
     }
     function move(e) {
       if (!drag?.active || drag.id !== e.pointerId) return;
@@ -466,7 +465,10 @@
     }
     function up(e) {
       if (!drag || drag.id !== e.pointerId) return;
-      if (e.type === 'pointerup') move(e);
+      if (e.type === 'pointerup') {
+        move(e);
+        if (drag && stage < 3 && progress <= drag.initialProgress) audio.play('softTouch');
+      }
       cancel();
       save();
     }

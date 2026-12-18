@@ -609,7 +609,7 @@
     function tune(index, from) {
       if (state.marks[index] === index) {
         flash(shells[index], true);
-        audio.play('glass');
+        audio.play('softTouch');
         return;
       }
       state.marks[index] = (state.marks[index] + 1) % 3;
@@ -675,7 +675,7 @@
       if (raised || seated || mode === 'star' && p.starY > -171 || mode === 'open' && p.open > .65)
         return advance(p, pos);
       flash(pos, false);
-      audio.play(mode === 'tide' ? 'water' : 'glass');
+      audio.play('softTouch');
       animate(p, 310);
     }
     function key(key) {

@@ -64,8 +64,7 @@
       m.double=now-lastTap<340;
       m.kick=m.double?12:kick;
       lastTap=m.touch=now;
-      if (project?.kind==='heart') audio.play('softTouch');
-      else audio.play(m.double?'chime':'glass');
+      audio.play('softTouch');
     }
     function advance() {
       if (tween || m.stage===6) return;
@@ -107,7 +106,7 @@
       if (m.progress>=.962) advance();
     }
     function down(e) {
-      if (tween || e.button!==0) return;
+      if (tween || m.stage===6 || e.button!==0) return;
       const start=point(e);
       board.setPointerCapture(e.pointerId);
       fingers.set(e.pointerId,start);
@@ -123,7 +122,7 @@
       if (m.stage===2 && (dist(start,arm(0))<63 || (start.x>0 && start.y<0))) mode='swing';
       if (m.stage===3 && dist(start,pivot)<68) mode='silk';
       if (m.stage===5 && dist(start,crown)<68) mode='silk';
-      drag={mode,start,last:start,time:performance.now(),moved:false};
+      drag={mode,start,last:start,time:performance.now(),initialProgress:m.progress};
     }
     function move(e) {
       if (tween || !fingers.has(e.pointerId)) return;
@@ -136,7 +135,6 @@
       if (!drag) return;
       const {start,last,mode}=drag;
       const dx=p.x-start.x,dy=p.y-start.y;
-      if (dist(start,p)>6) drag.moved=true;
       if (mode==='turn') {
         const delta=(angle(p)-angle(last)+540)%360-180;
         if (Math.hypot(last.x,last.y)>45 && Math.hypot(p.x,p.y)>45 && Math.abs(delta)<85) wind(delta);
@@ -163,9 +161,10 @@
       if (drag && e.type==='pointerup') move(e);
       fingers.delete(e.pointerId);
       if (fingers.size || tween) return;
+      if (pinch && e.type==='pointerup') touch();
       if (drag && e.type==='pointerup') {
         const speed=dist(drag.start,drag.last)/Math.max(1,performance.now()-drag.time);
-        if (!drag.moved || speed>1 || drag.mode!=='turn') touch(speed>1?19:5);
+        if (drag.mode!=='turn' || m.progress<=drag.initialProgress) touch(speed>1?19:5);
       }
       cancel();
       save();
@@ -179,7 +178,7 @@
     on('wheel',e=>{
       e.preventDefault();
       const now=performance.now();
-      if (tween || now-wheelAt<160) return;
+      if (tween || m.stage===6 || now-wheelAt<160) return;
       wheelAt=now;
       touch(e.deltaY>0?-7:7);
     });

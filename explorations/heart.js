@@ -74,7 +74,6 @@
     }
     function flash(at,success=false) {
       m.pulse={at,time:performance.now(),success};
-      if (!success) audio.play('softTouch');
     }
     function finish(action) {
       const old=m.stage;
@@ -107,6 +106,7 @@
       if (cycle(m,performance.now()).open) return finish(a);
       m.misses++;
       flash(a.from);
+      audio.play('softTouch');
     }
     function tune(a,direction=1) {
       const i=a.side===1?1:0;
@@ -140,7 +140,7 @@
         flash(p);
         return;
       }
-      m.drag={action:a,p,start:p,progress:0,time:performance.now(),direction:0};
+      m.drag={action:a,p,start:p,progress:0,time:performance.now(),initialTurn:m.turn,direction:0};
     }
     function move(e) {
       if (first || !pointers.has(e.pointerId) || !m.drag) return;
@@ -180,15 +180,21 @@
     function release(e) {
       if (first || !pointers.has(e.pointerId)) return;
       if (e.type==='pointerup') move(e);
+      // A move on release can complete the stage and clear the gesture.
+      if (!pointers.has(e.pointerId)) return;
       const d=m.drag;
       cancel();
+      if (!d && e.type==='pointerup') audio.play('softTouch');
       if (d && e.type==='pointerup') {
         const a=d.action;
         if (a.type==='launch' && d.progress>.56) launch(a);
         else if (a.type==='tune') tune(a,d.p.x<d.start.x-20?-1:1);
         else if (a.type==='strike') strike(a);
         else if (a.type==='hold' && performance.now()-d.time>=840) finish(a);
-        else if (d.progress<.1 && a.type!=='wind') flash(d.p);
+        else if (a.type!=='wind' || m.turn<=d.initialTurn) {
+          flash(d.p);
+          audio.play('softTouch');
+        }
       }
       save();
     }
