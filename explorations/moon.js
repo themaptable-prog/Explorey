@@ -22,7 +22,7 @@
       touch:-5000,snap:-5000,solved:-5000
     };
   }
-  function mount({save,changed}) {
+  function mount({save,changed,project}) {
     const board = $('board');
     const ctx=board.getContext('2d');
     board.width=board.height=1440;
@@ -75,7 +75,7 @@
       const start=performance.now();
       const duration=Explorey.calm ? 0 : (old===0?460:245);
       cancel();
-      audio.play(['chime','latch','click','latch','latch','bind'][old]);
+      audio.play(['chime','latch','click','latch','latch',project?.kind==='heart'?'focus':'bind'][old]);
       m.snap=start;
       tween=now=>{
         const p=duration ? clamp((now-start)/duration) : 1;
@@ -191,6 +191,20 @@
     }
     return {
       place,snapshot,cancel,key,
+      scrub(n) {
+        const from=m;
+        const start=performance.now();
+        place({stage:checkpoints[n]});
+        if (Explorey.calm) return;
+        const target={...m};
+        tween=now=>{
+          const p=clamp((now-start)/290);
+          for(const prop of ['progress','angle','swing','lift']) {
+            m[prop]=from[prop]*(1-p)+target[prop]*p;
+          }
+          if(p>=1) tween=null;
+        };
+      },
       hint:index=>hints[m.stage]?.[index],
       checkpoint:n=>({stage:checkpoints[n]}),
       layer:()=>layerFor(m.stage),
@@ -201,5 +215,11 @@
       destroy(){clean.abort();}
     };
   }
-  Explorey.modules.set('moon',{mount,count:3});
+  function preview(canvas) {
+    const c=canvas.getContext('2d');
+    const scale=canvas.width/600;
+    c.setTransform(scale,0,0,scale,0,0);
+    orrery.draw(c,state(),0);
+  }
+  Explorey.modules.set('moon',{mount,count:3,title:'The Glass Moon',glyph:'moon',finishedStage:6,preview});
 })();

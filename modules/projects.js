@@ -4,14 +4,18 @@ Explorey.projects = (() => {
   const embedded=JSON.parse(document.getElementById('edition').textContent);
   const original=embedded ? '<!doctype html>\n'+document.documentElement.outerHTML : '';
   const newId=()=>window.crypto.randomUUID?.() || 'e-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-  const blank=()=>({text:'',speak:false,audio:'',image:''});
+  const blank=()=>({text:'',speak:false,voice:'',audio:'',image:''});
   function create(kind) {
-    return {version:1,id:newId(),kind,title:kind==='book'?'New storybook':'The Glass Moon',
+    return {version:1,id:newId(),kind,title:modules.get(kind).title || 'New storybook',
       textEnabled:true,pages:Array.from({length:modules.get(kind).count || 1},blank)};
   }
   const opening=Explorey.catalog.opening;
   const builtIn=embedded || {...create(opening.kind),...opening};
   const items = new Map([[builtIn.id,builtIn]]);
+  if (!embedded) for (const entry of Explorey.catalog.collection) {
+    items.set(entry.id,{...create(entry.kind),...entry});
+  }
+  const bundled = new Set(items.keys());
   function validate(input) {
     if (input?.version!==1 || !modules.has(input.kind) || !Array.isArray(input.pages)) throw Error('Choose an Explorey version 1 project.');
     const count=modules.get(input.kind).count;
@@ -24,7 +28,8 @@ Explorey.projects = (() => {
       if (p.image && !/^data:image\/(jpeg|png|webp|gif|avif);base64,[a-zA-Z0-9+/=]+$/.test(p.image)) throw Error('Use a JPEG, PNG, GIF, AVIF or WebP image.');
       mediaBytes+=(p.audio?.length||0)+(p.image?.length||0);
       if (mediaBytes>150*1024**2) throw Error('Use smaller media files to keep the project portable.');
-      return {text:p.text,speak:!!p.speak,audio:p.audio||'',image:p.image||''};
+      const voice=typeof p.voice==='string'?p.voice.slice(0,256):'';
+      return {text:p.text,speak:!!p.speak,voice,audio:p.audio||'',image:p.image||''};
     });
     return {version:1,id:input.id,kind:input.kind,title:input.title.trim(),pages,textEnabled:input.textEnabled!==false};
   }
@@ -55,7 +60,8 @@ Explorey.projects = (() => {
         read.onerror=()=>reject(read.error);
       });
       for (const item of list) {
-        if (embedded && item.id!==builtIn.id) continue;
+        if (embedded && item.id!==builtIn.id && item.edition!==builtIn.id) continue;
+        if (!embedded && item.edition) continue;
         try {items.set(item.id,validate(item));} catch { /* Skip an unreadable local edition. */ }
       }
     } catch { db=null; }
@@ -68,7 +74,7 @@ Explorey.projects = (() => {
         const tx=db.transaction('projects','readwrite');
         tx.oncomplete=resolve;
         tx.onabort=()=>reject(Error('Storage is full. Export the project to keep your changes.'));
-        tx.objectStore('projects').put(project);
+        tx.objectStore('projects').put(embedded ? {...project,edition:builtIn.id} : project);
       });
     }
     items.set(project.id,project);
@@ -112,12 +118,15 @@ Explorey.projects = (() => {
     if (!html) {
       const template=await read('index.html');
       const scripts=[...template.matchAll(/<script defer src="([^"]+)"><\/script>/g)];
-      const files=['style.css',...scripts.map(s=>s[1]),'art/DM-OFL.txt','art/Cormorant-OFL.txt'];
-      const [styles,...code]=await Promise.all(files.map(path=>read(path)));
+      const sheets=[...template.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)];
+      const files=[...sheets.map(s=>s[1]),...scripts.map(s=>s[1]),'art/DM-OFL.txt','art/Cormorant-OFL.txt'];
+      const code=await Promise.all(files.map(path=>read(path)));
+      const styles=code.splice(0,sheets.length).join('\n');
       const licenses=code.splice(-2).join('\n');
       const bundle=code.join('\n').replace(/<\/script/gi,'<\\/script');
       html=template.replace(/<link rel="manifest".+>/,'')
-        .replace(/<link rel="stylesheet".+>/,()=>'<style>'+styles+'</style>')
+        .replace(/<link rel="stylesheet".+>/g,'')
+        .replace('</head>',()=>'<style>'+styles+'</style></head>')
         .replace(/<script defer src="[^"]+"><\/script>/g,'')
         .replace('</head>',()=>'<script>document.addEventListener("DOMContentLoaded",()=>{\n'+bundle+'\n});<\/script>\n<!--\n'+licenses+'\n--></head>');
       const assets=[...new Set([...html.matchAll(/["'](art\/[^"']+\.(?:woff|webp|svg))["']/g)].map(match=>match[1]))];
@@ -133,5 +142,5 @@ Explorey.projects = (() => {
     download(clean,JSON.stringify(clean),'.explorey','application/json');
   }
   return {create,blank,init,put,validate,items,standalone,exportData,importFile,dataUrl,
-    builtIn,persistent:()=>!!db};
+    builtIn,bundled,persistent:()=>!!db};
 })();

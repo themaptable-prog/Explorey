@@ -333,5 +333,5 @@ Explorey.orrery = (() => {
     burst(c,now-m.snap,820,43);
     c.restore();
   }
-  return {draw,pivot,crown,catchPoint,arm,eye};
+  return {draw,pivot,crown,catchPoint,arm,eye,moon,plate,gilt,star,glow,jewel,path,bead,arc,burst,sparks};
 })();

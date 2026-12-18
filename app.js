@@ -4,7 +4,12 @@ Explorey.app=(()=>{
   const dialog=$('panel');
   const content=$('content');
   const board=$('board');
-  let project,game,preview=false,pending=-1,secret=false,hintStep=0,pageTimer;
+  let project,game,preview=false,pending=-1,secret=false,hintStep=0,pageTimer,install;
+  window.addEventListener('beforeinstallprompt',event=>{
+    event.preventDefault();
+    install=event;
+  });
+  window.addEventListener('appinstalled',()=>{install=null;});
   const progressKey=()=> 'progress:'+project.id;
   const count=()=>project.pages.length;
   function save() {
@@ -17,15 +22,21 @@ Explorey.app=(()=>{
     const finished=n===count();
     $('name').textContent=project.title;
     $('name').classList.toggle('long',project.title.length>25);
-    $('layer').textContent=finished ? (book?'The end':'Complete') : (book?'Page ':'Layer ')+(n+1)+' of '+count();
+    const layerName=modules.get(project.kind).names?.[n];
+    const label=(book?'Page ':'Layer ')+(n+1)+' of '+count();
+    $('layer').textContent=finished ? (book?'The end':'Complete') : label+(layerName?' · '+layerName:'');
+    board.setAttribute('aria-label',project.title+' · '+$('layer').textContent);
+    $('scene').classList.toggle('bound',finished && project.kind==='heart');
     const steps=$('steps');
     steps.replaceChildren();
+    steps.classList.toggle('extended',count()>5);
     if (!finished && !book) for (let i=0;i<count();i++) {
       if (i>0) steps.append(element('b'));
       steps.append(element('i',i===n?'current lit':i<n?'lit':''));
     }
     steps.hidden=finished || book;
     $('replay').hidden=!finished;
+    $('watch').hidden=!finished || !game.replayEnding || Explorey.calm;
     $('help').hidden=book || finished;
     board.hidden=book;
     board.tabIndex=finished?-1:0;
@@ -41,7 +52,8 @@ Explorey.app=(()=>{
     if (pending>=0 && project.pages[pending]) {
       const page=project.pages[pending];
       if ((project.textEnabled && page.text) || page.audio) {
-        reader.show({...page,text:project.textEnabled?page.text:''},()=>{
+        const caption='Layer '+(pending+1)+' of '+count();
+        reader.show({...page,caption,text:project.textEnabled?page.text:''},()=>{
           pending=-1;
           save();
         });
@@ -53,6 +65,17 @@ Explorey.app=(()=>{
     $('hint').hidden=true;
     $('help').setAttribute('aria-expanded','false');
   }
+  function revealEnding() {
+    if (!game.replayEnding || Explorey.calm) return;
+    const caption=$('caption');
+    caption.animate([{opacity:0,offset:0},{opacity:0,offset:.77},{opacity:1}],{duration:4880});
+    $('replay').disabled=true;
+    $('watch').disabled=true;
+    const showing=game;
+    setTimeout(()=>{
+      if (showing===game) $('watch').disabled=$('replay').disabled=false;
+    },4400);
+  }
   function changed(newLayer) {
     const wasOpen=!$('hint').hidden;
     closeHint();
@@ -60,7 +83,8 @@ Explorey.app=(()=>{
     showLayer();
     if (newLayer) {
       if (pending>=0 && game.layer()===count() && !Explorey.calm) {
-        pageTimer=setTimeout(playPage,2300);
+        revealEnding();
+        pageTimer=setTimeout(playPage,modules.get(project.kind).endingDuration || 2300);
       } else playPage();
       if (!Explorey.calm) $('name').animate([{opacity:.15,transform:'translateY(8px)'},{opacity:1}],{duration:630});
     } else if (wasOpen) hint();
@@ -68,11 +92,17 @@ Explorey.app=(()=>{
   }
   function open(item,options={}) {
     clearTimeout(pageTimer);
+    $('caption').getAnimations?.().forEach(animation=>animation.cancel());
+    $('replay').disabled=$('watch').disabled=false;
     game?.destroy();
     closeHint();
     reader.hide();
     project=item;
+    audio.theme(item.kind);
     preview=!!options.preview;
+    $('scene').dataset.kind=item.kind;
+    $('menu').hidden=preview;
+    $('browse').hidden=preview;
     $('preview').hidden=!preview || !!options.scrub;
     game=modules.get(project.kind).mount({changed,save,project});
     const data=options.checkpoint!==undefined ? game.checkpoint(options.checkpoint) : settings.get(progressKey(),{});
@@ -84,6 +114,13 @@ Explorey.app=(()=>{
     if (!Explorey.calm && !options.scrub) {
       board.animate([{opacity:.18,scale:'.94'},{opacity:1,scale:'1'}],{duration:620,easing:'ease-out'});
     }
+    game.draw(performance.now());
+  }
+  function scrub(n) {
+    if (!preview) return;
+    if (game.scrub) game.scrub(n);
+    else game.place(game.checkpoint(n));
+    showLayer();
     game.draw(performance.now());
   }
   function hint(step=0) {
@@ -114,32 +151,45 @@ Explorey.app=(()=>{
     audio.play('open');
   }
   function choose() {
+    if(preview) return;
     const shelf=element('div','cards');
     for (const item of projects.items.values()) {
       const book=item.kind==='book';
+      const module=modules.get(item.kind);
       const done=settings.get('progress:'+item.id,{});
-      const finished=book ? done.page===item.pages.length : done.stage===6;
+      const finished=book ? done.page===item.pages.length : done.stage===module.finishedStage;
       const card=button('',()=>select(item,finished),null,'card');
-      const cover=book && item.pages[0].image;
-      card.style.backgroundImage='url("'+(cover || 'art/lake-tall.webp')+'")';
-      const image=book?icon('book'):element('img');
-      if (!book) {image.src='art/crescent.webp'; image.alt='';}
-      card.append(image,element('span','eyebrow',book?'Storybook':item.pages.length+' layers'),element('h3','',item.title));
-      card.style.animationDelay=shelf.childElementCount*.045+'s';
+      card.dataset.kind=item.kind;
+      const image=book ? icon('book') : element('canvas');
+      if (book && item.pages[0].image) {
+        card.style.backgroundImage='url("'+item.pages[0].image+'")';
+      } else if (!book) {
+        image.width=image.height=480;
+        module.preview(image);
+      }
+      const total=item.pages.length;
+      const info=book ? 'Storybook' : total+' layers';
+      const resumable=book ? done.page>0 : done.stage>0 || done.progress>0;
+      const progress=finished?'Play again':resumable?'Resume':info;
+      card.append(image,element('span','eyebrow',progress),element('h3','',item.title));
+      card.style.animationDelay=Math.min(.4,shelf.childElementCount*.065)+'s';
       shelf.append(card);
     }
-    const add=button('',()=>newWork(),null,'card add');
-    add.append(icon('add'),element('h3','','Create your own'));
-    shelf.append(add);
-    panel('Explorations','shelf',shelf,button('Import exploration',()=> $('loadProject').click(),'import','outline'));
+    const options=element('div','row shelf-actions');
+    options.append(button('Create your own',newWork,'add','solid'),
+      button('Import exploration',()=> $('loadProject').click(),'import','outline'));
+    panel('Explorations','shelf',shelf,options);
     audio.play('open');
   }
   function newWork() {
-    panel('Create your own','',button('Glass Moon puzzle',()=>Explorey.studio.start(projects.create('moon')),'moon'),
-      button('Illustrated storybook',()=>Explorey.studio.start(projects.create('book')),'book'),
-      button('Back to explorations',choose,null,'link'));
+    const options=[];
+    for (const [kind,module] of modules) {
+      options.push(button(module.title || 'Illustrated storybook',()=>Explorey.studio.start(projects.create(kind)),module.glyph || 'book'));
+    }
+    panel('Create your own','',...options,button('Back to explorations',choose,null,'link'));
   }
   function menu() {
+    if(preview) return;
     const calm=element('input');
     calm.type='checkbox';
     calm.checked=Explorey.calm;
@@ -148,6 +198,7 @@ Explorey.app=(()=>{
       document.body.classList.toggle('calm',Explorey.calm);
       settings.set('calm',Explorey.calm);
       sky.resize();
+      $('watch').hidden=!game.replayEnding || game.layer()!==count() || Explorey.calm;
     };
     const label=element('label','between','Reduce motion');
     label.append(calm);
@@ -155,10 +206,16 @@ Explorey.app=(()=>{
       panel('Start again?','',element('p','','Restart this exploration from the beginning.'),
         button('Restart',()=>{dialog.close(); open(project,{preview,checkpoint:0,reset:true});},'again','solid'),button('Keep playing',close,null,'outline'));
     },'again')];
-    if (secret || project.kind==='book' || project.id!==projects.builtIn.id) {
+    if (secret || project.kind==='book' || !projects.bundled.has(project.id)) {
       rows.push(button('Open studio',()=>Explorey.studio.start(project),'edit'));
     }
     rows.push(...exportOptions(()=>project),element('hr'),label);
+    if (install) rows.push(button('Install Explorey',async()=>{
+      dialog.close();
+      const prompt=install;
+      install=null;
+      await prompt?.prompt();
+    },'import'));
     panel('Menu','',...rows);
   }
   function exportOptions(current) {
@@ -194,6 +251,7 @@ Explorey.app=(()=>{
     const box=dialog.getBoundingClientRect();
     if (e.target===dialog && (e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom)) close();
   };
+  $('watch').onclick=()=>{game.replayEnding();revealEnding();};
   $('replay').onclick=()=>open(project,{checkpoint:0,reset:true,preview});
   $('browse').onclick=choose;
   $('menu').onclick=menu;
@@ -220,7 +278,7 @@ Explorey.app=(()=>{
   // The corners are clear of the normal controls, even on narrow screens.
   let sequence='',lastCorner=0;
   window.addEventListener('pointerdown',e=>{
-    if (dialog.open || !game || !e.isPrimary || e.target.closest('button')) return;
+    if (dialog.open || preview || !game || !e.isPrimary || e.target.closest('button')) return;
     const top=e.clientY<68, left=e.clientX<68;
     const corner=top && e.clientX>innerWidth-68?'R':left && e.clientY>innerHeight-68?'B':top && left?'L':'';
     const now=performance.now();
@@ -249,5 +307,5 @@ Explorey.app=(()=>{
     const loaded=projects.items.get(projects.builtIn.id);
     if (loaded!==project && project===projects.builtIn && !preview) open(loaded);
   });
-  return {panel,open,exportOptions,current:()=>project,game:()=>game,isPreview:()=>preview};
+  return {panel,open,scrub,exportOptions,current:()=>project,game:()=>game,isPreview:()=>preview};
 })();

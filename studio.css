@@ -1,0 +1,95 @@
+/* Authoring */
+#panel.studio .panel-header{margin-bottom:16px}
+.studio .author,.studio .author .stack{gap:12px}
+.studio .author .field{padding:10px 14px;min-height:44px}
+.studio .author textarea.field{min-height:110px;line-height:1.55}
+.studio .author select.field{padding-right:38px}
+.studio .author .between input{flex-shrink:0}
+.studio .author .between:not(.scrubber){min-height:34px}
+.studio .author .scrubber{gap:6px;margin:2px 0 -16px}
+.studio .scrubber .eyebrow{text-align:center;line-height:1.25;letter-spacing:.16em}
+.studio .scrubber button{min-width:68px;min-height:42px;text-decoration:none}
+.studio .scrubber button:first-child{justify-content:flex-start}
+.studio .scrubber button:last-child{justify-content:flex-end}
+.studio .author input[type=range]{height:38px;cursor:pointer;margin-bottom:2px;touch-action:pan-y}
+.studio .author .link:disabled{color:var(--muted)}
+.studio .author .media-actions,.studio .author .dictation{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.studio .author .media-actions button{padding:8px 12px;min-height:46px}
+.studio .author .media-actions button.outline{flex:1 0 auto;width:auto}
+.studio .author .media-actions button.link{padding-inline:0}
+.studio .author .dictation{margin-top:-7px}
+.studio .author .dictation span{flex:1 0 150px;font-size:.84rem}
+.studio .author .dictation button{min-height:44px}
+.studio .author .microphone:before{content:'';display:inline-block;border-radius:50%;width:9px;height:9px;background:#ffb19e;box-shadow:0 0 0 3px #ffb19e2b}
+.studio audio{width:100%;height:44px}
+.studio .capture{text-align:center;gap:19px;padding:1rem 0 0}
+.studio .capture p{overflow-wrap:anywhere}
+.studio .author .row{flex-wrap:wrap}
+.studio .author .row button{min-width:min(114px,100%);line-height:1.3}
+@media(max-width:940px) and (orientation:portrait){
+  #panel.studio{
+    width:min(100%,540px);max-height:64dvh;
+    margin:auto auto 0;padding:16px max(20px,env(safe-area-inset-left)) calc(20px + env(safe-area-inset-bottom));
+    border-bottom:none;border-radius:25px 25px 0 0;
+  }
+  #panel.studio .panel-header{margin-bottom:12px}
+  #panel.studio h2{font-size:2rem}
+  body.editing #scene{height:36dvh}
+  body.editing #scene #board{top:50%;width:min(38dvh,88vw)}
+  body.editing .caption{display:none}
+}
+@media(min-width:640px) and (max-width:940px) and (orientation:landscape){
+  #panel.studio{width:53vw;max-height:94dvh;margin:auto 2vw auto auto;padding:16px}
+  body.editing #scene{width:45vw}
+  body.editing #scene #board{top:50%;width:min(90dvh,95%)}
+  body.editing .caption{display:none}
+}
+@media(max-width:375px){
+  .studio .scrubber .eyebrow{letter-spacing:.09em}
+  .studio .scrubber button{min-width:59px;font-size:.9rem}
+  .studio .author .media-actions{gap:5px 10px}
+  .studio .author .media-actions button{padding:7px}
+}
+
+/* Story pages */
+#reading{
+  gap:clamp(14px,3dvh,30px);
+  padding:calc(var(--top) + 55px) 0 calc(var(--bottom) + 56px);
+  overflow:hidden;
+}
+#reading .folio{
+  text-shadow:0 2px 14px #100827;
+  letter-spacing:.2em;
+  color:var(--gold);
+}
+#reading #passage{
+  width:min(84vw,860px);
+  flex:none;
+  max-height:clamp(55px,calc(100dvh - var(--top) - var(--bottom) - 262px),50dvh);
+  font-size:clamp(25px,min(5dvh,7.1vw),49px);
+  line-height:1.31;
+}
+#reading #passage:empty{display:none}
+#reading #passage span{will-change:auto}
+#reading .letter-mist{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.letter-mist i{
+  position:absolute;
+  width:18px;height:18px;
+  margin:-9px;opacity:0;
+  border-radius:50%;
+  background:radial-gradient(circle,#fff9da 0%,#ffe1a862 18%,#ffe1a820 48%,transparent 70%);
+}
+body.reading #speak{top:auto;bottom:var(--bottom);z-index:3}
+@media(max-height:610px) and (orientation:landscape){
+  #reading{gap:8px;padding:0}
+  #reading #passage{max-height:52dvh;max-width:65vw;font-size:clamp(20px,5.6dvh,32px)}
+  #reading .folio{font-size:.75rem}
+}
+@media(max-width:650px){
+  #reading #passage{width:89vw}
+}
+@media(max-height:520px) and (orientation:portrait){
+  #reading{gap:8px;padding:0}
+  #reading #passage{max-height:40dvh;font-size:21px}
+}
+
