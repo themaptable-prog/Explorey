@@ -74,7 +74,7 @@
     }
     function flash(at,success=false) {
       m.pulse={at,time:performance.now(),success};
-      if (!success) audio.play('glass');
+      if (!success) audio.play('softTouch');
     }
     function finish(action) {
       const old=m.stage;
@@ -141,8 +141,6 @@
         return;
       }
       m.drag={action:a,p,start:p,progress:0,time:performance.now(),direction:0};
-      if (a.type==='hold') audio.play('water');
-      else audio.play('tick');
     }
     function move(e) {
       if (first || !pointers.has(e.pointerId) || !m.drag) return;
@@ -220,7 +218,7 @@
           else {
             m.misses++;
             m.shot=null;
-            audio.play('miss');
+            audio.play('softTouch');
           }
         }
         Explorey.loomArt.draw(ctx,m,now);

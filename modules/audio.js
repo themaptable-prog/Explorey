@@ -14,6 +14,7 @@ Explorey.audio = (() => {
   let context, output, noise, recording, utterance;
   const active = new Set();
   const lastPlayed = new Map();
+  let lastTouch = -Infinity;
   const cooldown = {
     tick:45, gear:65, click:60, beam:230, rain:950, pour:740, tide:950,
     wind:1100, chain:160, crack:260, heart:5500, bind:900, bloom:900
@@ -48,6 +49,7 @@ Explorey.audio = (() => {
     for (const source of active) source.stop();
     active.clear();
     lastPlayed.clear();
+    lastTouch = -Infinity;
   }
   function theme(kind) {
     silence();
@@ -124,6 +126,17 @@ Explorey.audio = (() => {
   function play(name) {
     if (!enabled || document.hidden || !context || context.state==='closed') return;
     const now = performance.now();
+    if (name==='softTouch') {
+      // A burst of exploratory taps gets one note, then silence until the player pauses.
+      const quietGap = now-lastTouch;
+      lastTouch = now;
+      if (quietGap<1500 || active.size>=64) return;
+      const wave = context.createOscillator();
+      wave.type = 'sine';
+      wave.frequency.value = timbre.root*.75;
+      envelope(wave,context.currentTime,.3,.015,.045);
+      return;
+    }
     if (now - (lastPlayed.get(name) ?? -Infinity) < (cooldown[name] ?? 105)) return;
     if (name==='heart') silence();
     // Bound the number of simultaneous voices when a pointer crosses many detents.

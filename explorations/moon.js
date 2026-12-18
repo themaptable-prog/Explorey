@@ -64,7 +64,8 @@
       m.double=now-lastTap<340;
       m.kick=m.double?12:kick;
       lastTap=m.touch=now;
-      audio.play(m.double?'chime':'glass');
+      if (project?.kind==='heart') audio.play('softTouch');
+      else audio.play(m.double?'chime':'glass');
     }
     function advance() {
       if (tween || m.stage===6) return;
