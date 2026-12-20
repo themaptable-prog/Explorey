@@ -16,7 +16,7 @@ Open Explorations and select Create your own. Choose a three-, five- or nine-lay
 
 Attach audio or record a clip with a microphone. Review the recording and select Use recording. When a clip is absent, you can select a voice for live reading. Dictate is available in browsers with speech recognition. Device voices and speech features depend on the browser and permissions.
 
-To edit any built-in puzzle, tap the outer margin twice at the top right, twice at the bottom left, then three times at the top left. Stay clear of the buttons. The studio slider previews each layer and the ending. Play from here uses a separate preview session. Saving edits to an existing project preserves its play progress.
+The studio slider previews each layer and the ending. Play from here uses a separate preview session. Saving edits to an existing project preserves its play progress.
 
 Export project saves the current design and embedded media to an editable .explorey file. Save standalone HTML embeds the player too. To add either format to a browser, use Explorations and Import exploration. Import creates a new copy. A standalone file plays without the hosted site. The availability of a device reading voice varies, so attach audio for a consistent recorded performance.
 

@@ -217,6 +217,21 @@ Explorey.app=(()=>{
       await prompt?.prompt();
     },'import'));
     panel('Menu','',...rows);
+    // The heading lives only for this visit to the menu. Reopening starts a new count.
+    const title=element('span','','Menu');
+    title.style.display='inline-block';
+    title.style.minHeight='44px';
+    title.style.touchAction='manipulation';
+    title.style.userSelect='none';
+    title.style.webkitUserSelect='none';
+    let taps=0;
+    title.onclick=()=>{
+      if (++taps===3) {
+        secret=true;
+        Explorey.studio.start(project);
+      }
+    };
+    $('heading').replaceChildren(title);
   }
   function exportOptions(current) {
     const message=element('p','small error');
@@ -275,22 +290,6 @@ Explorey.app=(()=>{
       else if (!e.repeat || game.layer()===0) game.key(e.key);
     }
   });
-  // The corners are clear of the normal controls, even on narrow screens.
-  let sequence='',lastCorner=0;
-  window.addEventListener('pointerdown',e=>{
-    if (dialog.open || preview || !game || !e.isPrimary || e.target.closest('button')) return;
-    const top=e.clientY<68, left=e.clientX<68;
-    const corner=top && e.clientX>innerWidth-68?'R':left && e.clientY>innerHeight-68?'B':top && left?'L':'';
-    const now=performance.now();
-    if (!corner || now-lastCorner>2600) sequence='';
-    lastCorner=now;
-    sequence=(sequence+corner).slice(-7);
-    if (sequence==='RRBBLLL') {
-      sequence='';
-      secret=true;
-      Explorey.studio.start(project);
-    }
-  },true);
   let lastDraw=-100;
   function animate(now) {
     sky.draw(now);
