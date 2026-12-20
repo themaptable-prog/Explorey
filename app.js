@@ -216,22 +216,21 @@ Explorey.app=(()=>{
       install=null;
       await prompt?.prompt();
     },'import'));
-    panel('Menu','',...rows);
-    // The heading lives only for this visit to the menu. Reopening starts a new count.
-    const title=element('span','','Menu');
-    title.style.display='inline-block';
-    title.style.minHeight='44px';
-    title.style.touchAction='manipulation';
-    title.style.userSelect='none';
-    title.style.webkitUserSelect='none';
-    let taps=0;
-    title.onclick=()=>{
-      if (++taps===3) {
-        secret=true;
-        Explorey.studio.start(project);
-      }
-    };
-    $('heading').replaceChildren(title);
+    // Only consecutive taps on the same target count during this menu visit.
+    let target, taps=0;
+    function unlockStudio(event) {
+      taps=target===event.currentTarget ? taps+1 : 1;
+      target=event.currentTarget;
+      if (taps<3) return;
+      taps=0;
+      Explorey.studio.start(project);
+      secret=true;
+    }
+    const options=element('div','stack menu-options');
+    options.append(...rows);
+    const version=button('v0.04',unlockStudio,null,'menu-version');
+    panel('Menu','main-menu',options,version);
+    $('heading').replaceChildren(button('Menu',unlockStudio,null,'menu-title'));
   }
   function exportOptions(current) {
     const message=element('p','small error');

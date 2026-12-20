@@ -368,7 +368,7 @@ Explorey.studio=(()=>{
   function start(item) {
     if (!Explorey.app.isPreview()) original=Explorey.app.current();
     baseline=item;
-    draft=structuredClone(item);
+    draft={...item,pages:item.pages.map(page=>({...page}))};
     index=item.id===original.id?Explorey.app.game().layer():0;
     resume();
   }
