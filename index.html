@@ -25,6 +25,16 @@
   <script defer src="modules/projects.js?v=0.04"></script>
   <script defer src="modules/studio.js?v=0.04"></script>
   <script defer src="app.js?v=0.04"></script>
+<script>if (document.getElementById("edition").textContent.trim()==="null") {
+if (location.protocol === 'https:' || location.protocol === 'http:') {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js', {scope:'./', updateViaCache:'none'})
+      .then(() => navigator.serviceWorker.ready)
+      .then(() => { document.documentElement.dataset.offlineReady = 'true'; })
+      .catch(error => console.warn('Offline setup failed. Reopen online to retry.', error));
+  }
+}
+}</script>
 </head>
 <body>
   <div id="scene">
